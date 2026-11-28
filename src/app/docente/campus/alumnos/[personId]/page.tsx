@@ -6,7 +6,9 @@ import { staffCampusStudent } from "@/lib/campus";
 import { getDict } from "@/lib/i18n";
 import { campusText, RIASEC_NAMES } from "@/lib/i18n-campus";
 import { isUuid } from "@/lib/staff";
+import { Icon } from "@/components/icon";
 import { requireStaff } from "../../../access";
+import { Avatar, RiasecCode } from "../../ui";
 
 // Ficha Campus de un alumno: perfil RIASEC, carreras con más afinidad y lo que guardó
 export default async function StaffCampusStudent({ params, searchParams }: { params: Promise<{ personId: string }>; searchParams: Promise<{ clase?: string }> }) {
@@ -26,17 +28,28 @@ export default async function StaffCampusStudent({ params, searchParams }: { par
       <Link href={back} className="text-sm text-muted hover:text-ink">
         ← {c.back}
       </Link>
-      <section className="mt-4 flex flex-wrap items-end justify-between gap-4 rounded-2xl bg-opulent p-7 text-white md:p-9">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-celeste">{c.profile}</p>
-          <h1 className="mt-2 font-display text-3xl font-bold md:text-4xl">
-            {f.first_name} {f.last_name}
-          </h1>
+      <section className="mt-4 flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-opulent p-7 text-white md:p-9">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar first={f.first_name} last={f.last_name} size="lg" />
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-celeste">{c.profile}</p>
+            <h1 className="mt-1 font-display text-3xl font-bold md:text-4xl">
+              {f.first_name} {f.last_name}
+            </h1>
+            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/80">
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="libro" size={15} /> {c.savedPrograms}: {f.favorite_programs.length}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="orgs" size={15} /> {c.savedUnis}: {f.favorite_universities.length}
+              </span>
+            </p>
+          </div>
         </div>
         {f.holland ? (
           <div className="text-right">
-            <p className="font-display text-5xl font-bold tracking-[0.15em]">{f.holland}</p>
-            <p className="mt-1 text-sm text-white/80">{f.holland.split("").map((l) => RIASEC_NAMES[lang][l]).join(" · ")}</p>
+            <RiasecCode code={f.holland} lang={lang} size="lg" onDark />
+            <p className="mt-2 text-sm text-white/80">{f.holland.split("").map((l) => RIASEC_NAMES[lang][l]).join(" · ")}</p>
           </div>
         ) : null}
       </section>
@@ -69,7 +82,7 @@ export default async function StaffCampusStudent({ params, searchParams }: { par
                       {[p.area, `${p.rp}${p.rs ?? ""}`, c.offeredBy(p.universities)].filter(Boolean).join(" · ")}
                     </span>
                   </span>
-                  {p.affinity !== null ? <span className="shrink-0 font-display text-lg font-bold text-opulent">{p.affinity}%</span> : null}
+                  {p.affinity !== null ? <Affinity v={p.affinity} /> : null}
                 </li>
               ))}
             </ul>
@@ -79,7 +92,8 @@ export default async function StaffCampusStudent({ params, searchParams }: { par
 
       <div className="mt-6 grid gap-5 xl:grid-cols-2">
         <section className="rounded-2xl border border-line bg-surface p-6">
-          <h2 className="font-display text-lg font-semibold">
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+            <Icon name="corazon" className="shrink-0 text-[#e5487a]" />
             {c.savedPrograms} · {f.favorite_programs.length}
           </h2>
           {f.favorite_programs.length ? (
@@ -94,7 +108,7 @@ export default async function StaffCampusStudent({ params, searchParams }: { par
                       {p.university} · {[p.city, names.of(p.country_code)].filter(Boolean).join(", ")} · {c.savedOn(fmt.format(new Date(p.saved_at)))}
                     </span>
                   </span>
-                  {p.affinity !== null ? <span className="shrink-0 font-display font-bold text-opulent">{p.affinity}%</span> : null}
+                  {p.affinity !== null ? <Affinity v={p.affinity} /> : null}
                 </li>
               ))}
             </ul>
@@ -103,7 +117,8 @@ export default async function StaffCampusStudent({ params, searchParams }: { par
           )}
         </section>
         <section className="rounded-2xl border border-line bg-surface p-6">
-          <h2 className="font-display text-lg font-semibold">
+          <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
+            <Icon name="corazon" className="shrink-0 text-[#e5487a]" />
             {c.savedUnis} · {f.favorite_universities.length}
           </h2>
           {f.favorite_universities.length ? (
@@ -128,5 +143,20 @@ export default async function StaffCampusStudent({ params, searchParams }: { par
         </section>
       </div>
     </CampusShell>
+  );
+}
+
+// Afinidad 0-100 con un anillo de progreso
+function Affinity({ v }: { v: number }) {
+  const r = 15;
+  const len = 2 * Math.PI * r;
+  return (
+    <span className="relative inline-flex size-11 shrink-0 items-center justify-center" title={`${v}%`}>
+      <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="18" cy="18" r={r} fill="none" strokeWidth="3.5" className="stroke-line" />
+        <circle cx="18" cy="18" r={r} fill="none" strokeWidth="3.5" strokeLinecap="round" className={v >= 70 ? "stroke-ok" : "stroke-celeste"} strokeDasharray={`${(len * v) / 100} ${len}`} />
+      </svg>
+      <span className="font-display text-xs font-bold tabular-nums">{v}</span>
+    </span>
   );
 }

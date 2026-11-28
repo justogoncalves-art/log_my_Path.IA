@@ -21,6 +21,9 @@ export const ICONS: Record<string, React.ReactNode> = {
   reloj: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2" />,
   check: <path d="M20 6 9 17l-5-5" />,
   alerta: <path d="M12 3 2 20h20zM12 10v4M12 17h.01" />,
+  corazon: <path d="M12 20s-7-4.4-9-8.6C1.6 8.3 3.6 5 6.8 5c2 0 3.3 1.1 5.2 3 1.9-1.9 3.2-3 5.2-3 3.2 0 5.2 3.3 3.8 6.4C19 15.6 12 20 12 20z" />,
+  brujula: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M15.5 8.5l-2 5-5 2 2-5z" />,
+  comparar: <path d="M4 6h10M4 12h16M4 18h7M17 3v6M20 15v6" />,
 };
 
 
