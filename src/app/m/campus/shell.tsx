@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { AppHeader } from "@/components/app-header";
+import { Icon } from "@/components/icon";
 import type { Dict, Lang } from "@/lib/i18n";
 import { campusText } from "@/lib/i18n-campus";
 import type { Me } from "@/lib/dal";
 import { CompareBar } from "./compare";
 
 export type CampusSection = "home" | "afinidad" | "carreras" | "universidades" | "comparar" | "favoritos" | "alumnos" | "clase";
+
+const SECTION_ICONS: Record<CampusSection, string> = {
+  home: "campus", afinidad: "brujula", carreras: "libro", universidades: "orgs", comparar: "comparar", favoritos: "corazon", alumnos: "personas", clase: "grafico",
+};
 
 // Docentes y coordinadores ven Campus con sus propios bloques
 export const isCampusStaff = (me: Me) => me.isAdmin || me.role === "docente" || me.role === "coordinador";
@@ -40,10 +45,11 @@ export function CampusShell({ me, t, lang, section, children }: { me: Me; t: Dic
               <Link
                 href={href}
                 aria-current={section === key ? "page" : undefined}
-                className={`block whitespace-nowrap border-b-2 px-3 py-3.5 font-display text-sm font-medium transition-colors ${
+                className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3.5 font-display text-sm font-medium transition-colors ${
                   section === key ? "border-opulent text-opulent" : "border-transparent text-muted hover:text-ink"
                 }`}
               >
+                <Icon name={SECTION_ICONS[key]} size={16} />
                 {label}
               </Link>
             </li>
