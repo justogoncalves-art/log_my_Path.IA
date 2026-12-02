@@ -24,6 +24,17 @@ export const ICONS: Record<string, React.ReactNode> = {
   corazon: <path d="M12 20s-7-4.4-9-8.6C1.6 8.3 3.6 5 6.8 5c2 0 3.3 1.1 5.2 3 1.9-1.9 3.2-3 5.2-3 3.2 0 5.2 3.3 3.8 6.4C19 15.6 12 20 12 20z" />,
   brujula: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M15.5 8.5l-2 5-5 2 2-5z" />,
   comparar: <path d="M4 6h10M4 12h16M4 18h7M17 3v6M20 15v6" />,
+  bandeja: <path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5" />,
+  enviar: <path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />,
+  archivar: <path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4" />,
+  papelera: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  clip: <path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7L14 4.5a3.5 3.5 0 0 1 5 5L10.5 18a2 2 0 0 1-3-3L15 7.5" />,
+  responder: <path d="M10 8 4 13l6 5M4 13h11a5 5 0 0 1 5 5v1" />,
+  todos: <path d="M11 8l-6 5 6 5M7 8l-6 5 6 5M5 13h10a5 5 0 0 1 5 5v1" />,
+  reenviar: <path d="M14 8l6 5-6 5M20 13H9a5 5 0 0 0-5 5v1" />,
+  lapiz: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
+  bloquear: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M5.6 5.6l12.8 12.8" />,
+  sobre: <path d="M3 6h18v12H3zM3 7l9 6 9-6" />,
 };
 
 

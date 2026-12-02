@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icon";
 
 const GROUPS = [
-  { title: "General", items: [{ href: "/admin", label: "Resumen", icon: "resumen" }, { href: "/admin/estado", label: "Estado", icon: "estado" }] },
+  { title: "General", items: [{ href: "/admin", label: "Resumen", icon: "resumen" }, { href: "/admin/correo", label: "Correo", icon: "mail" }, { href: "/admin/estado", label: "Estado", icon: "estado" }] },
   { title: "Gestión", items: [{ href: "/admin/organizaciones", label: "Organizaciones", icon: "orgs" }, { href: "/admin/alta", label: "Alta de personas", icon: "alta" }] },
   { title: "Contenido", items: [{ href: "/admin/programas", label: "Programas", icon: "programas" }, { href: "/admin/campus", label: "Campus", icon: "campus" }] },
 ];
 
-export function AdminNav() {
+export function AdminNav({ badges = {} }: { badges?: Record<string, number> }) {
   const path = usePathname();
   const isActive = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
   return (
@@ -32,6 +32,11 @@ export function AdminNav() {
                   >
                     <Icon name={n.icon} />
                     {n.label}
+                    {badges[n.href] ? (
+                      <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${active ? "bg-opulent text-white" : "bg-celeste text-white"}`}>
+                        {badges[n.href] > 99 ? "99+" : badges[n.href]}
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               );

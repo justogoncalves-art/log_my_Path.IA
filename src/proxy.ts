@@ -3,8 +3,21 @@ import { createServerClient } from "@supabase/ssr";
 import { env } from "@/lib/env";
 import { sessionCookieOptions } from "@/lib/supabase/cookies";
 
-// /api/cron valida su propio secreto
-const PUBLIC_PATHS = ["/login", "/recuperar", "/auth/recuperar", "/api/cron/", "/api/health/", "/r/"];
+// /api/cron valida su propio secreto; /api/mail/inbound, la firma del webhook de Resend
+const PUBLIC_PATHS = ["/login", "/recuperar", "/auth/recuperar", "/api/cron/", "/api/health/", "/api/mail/inbound", "/r/"];
+
+// Cuerpo de un mail recibido (se muestra en un iframe aislado del admin): sin scripts, formularios ni
+// conexiones; imágenes y estilos del remitente sí. Solo se puede enmarcar desde nuestro propio sitio.
+const MAIL_VIEW_CSP = [
+  "default-src 'none'",
+  "img-src https: data: cid:",
+  "style-src 'unsafe-inline' https:",
+  "font-src https: data:",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'self'",
+  "sandbox allow-popups allow-popups-to-escape-sandbox",
+].join("; ");
 
 function buildCsp(nonce: string) {
   const isDev = process.env.NODE_ENV === "development";
@@ -29,7 +42,7 @@ function buildCsp(nonce: string) {
 
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const csp = buildCsp(nonce);
+  const csp = request.nextUrl.pathname.startsWith("/api/mail/html/") ? MAIL_VIEW_CSP : buildCsp(nonce);
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

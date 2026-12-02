@@ -21,7 +21,14 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // El cuerpo de los mails del admin se muestra en un iframe propio: ahí se permite enmarcar desde el mismo sitio
+    return [
+      { source: "/((?!api/mail/html/).*)", headers: securityHeaders },
+      {
+        source: "/api/mail/html/:path*",
+        headers: [...securityHeaders.filter((h) => h.key !== "X-Frame-Options"), { key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+    ];
   },
 };
 
