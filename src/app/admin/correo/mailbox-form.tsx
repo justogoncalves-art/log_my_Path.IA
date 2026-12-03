@@ -52,8 +52,8 @@ export function MailboxForm({ mailbox }: { mailbox: Mailbox | null }) {
               </label>
             ))}
             <label className="flex flex-col gap-1 text-sm sm:col-span-2">
-              <span className="font-medium">Nota al pie (opcional)</span>
-              <textarea name="sig_note" rows={2} value={sig.note ?? ""} placeholder="Este mensaje es confidencial…" onChange={(e) => setSig({ ...sig, note: e.target.value })} className={input} />
+              <span className="flex justify-between font-medium">Nota al pie (opcional)<span className="text-xs font-normal text-muted">{(sig.note ?? "").length}/1500</span></span>
+              <textarea name="sig_note" rows={4} maxLength={1500} value={sig.note ?? ""} placeholder="Este mensaje es confidencial…" onChange={(e) => setSig({ ...sig, note: e.target.value })} className={input} />
             </label>
           </div>
         </section>

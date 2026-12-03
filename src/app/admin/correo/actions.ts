@@ -28,7 +28,7 @@ const sigSchema = z.object({
   email: z.string().trim().max(160).optional(),
   web: z.string().trim().max(160).optional(),
   linkedin: z.string().trim().max(200).optional(),
-  note: z.string().trim().max(600).optional(),
+  note: z.string().trim().max(1500).optional(),
 });
 
 export async function saveMailbox(_prev: MailResult | undefined, form: FormData): Promise<MailResult> {
@@ -38,7 +38,11 @@ export async function saveMailbox(_prev: MailResult | undefined, form: FormData)
   const name = String(form.get("display_name") ?? "").trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address) || !name) return { ok: false, error: "Completá la dirección y el nombre" };
   const sig = sigSchema.safeParse(Object.fromEntries(["name", "role", "org", "phone", "email", "web", "linkedin", "note"].map((k) => [k, String(form.get(`sig_${k}`) ?? "")])));
-  if (!sig.success) return { ok: false, error: "Revisá los datos de la firma" };
+  if (!sig.success) {
+    const labels: Record<string, string> = { name: "Nombre", role: "Cargo", org: "Organización", phone: "Teléfono", email: "Mail", web: "Web", linkedin: "LinkedIn", note: "Nota al pie" };
+    const field = String(sig.error.issues[0]?.path[0] ?? "");
+    return { ok: false, error: `Revisá el campo «${labels[field] ?? field}» de la firma: es demasiado largo` };
+  }
   const signature = Object.fromEntries(Object.entries(sig.data).filter(([, v]) => v));
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_mail_save_mailbox", { p_id: z.uuid().safeParse(id).success ? id : null, p_address: address, p_name: name, p_signature: signature });
