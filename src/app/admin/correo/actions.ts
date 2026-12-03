@@ -7,7 +7,7 @@ import { getMe } from "@/lib/dal";
 import { serviceClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
-  type Addr, composeHtml, escapeHtml, fmtAddr, getMailbox, htmlToText, isFolder, parseAddrList, sendViaResend, signatureHtml, snippetOf,
+  type Addr, composeHtml, escapeHtml, fmtAddr, getMailbox, htmlToText, mailApiKey, isFolder, parseAddrList, sendViaResend, signatureHtml, snippetOf,
 } from "@/lib/webmail";
 
 export type MailResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
@@ -126,7 +126,7 @@ export async function sendMail(input: z.input<typeof sendSchema>): Promise<MailR
   const box = await getMailbox();
   const db = serviceClient();
   if (!box || !db) return { ok: false, error: "Correo no configurado" };
-  if (!process.env.RESEND_API_KEY) return { ok: false, error: "Falta la clave de Resend" };
+  if (!mailApiKey()) return { ok: false, error: "Falta la clave de Resend (RESEND_MAIL_API_KEY)" };
 
   const to = parseAddrList(p.to);
   const cc = parseAddrList(p.cc);
@@ -189,9 +189,13 @@ export async function sendMail(input: z.input<typeof sendSchema>): Promise<MailR
   try {
     providerId = await sendViaResend({ from, to: to.map(fmtAddr), cc: cc.map(fmtAddr), subject: p.subject || "(sin asunto)", html, text, headers, attachments: attachments.map((a) => ({ filename: a.filename, path: a.path })) });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "";
-    if (/domain/i.test(msg) && /verif/i.test(msg)) return { ok: false, error: `El dominio de ${box.address} todavía no está verificado en Resend` };
-    return { ok: false, error: "Resend no aceptó el envío. Probá de nuevo en un momento." };
+    const msg = (e instanceof Error ? e.message : "").slice(0, 300);
+    console.error("mail send:", msg);
+    if (/restricted|not authorized|permission/i.test(msg)) {
+      return { ok: false, error: `La clave de Resend no permite enviar desde ${box.address}. Creá una clave con acceso completo y cargala como RESEND_MAIL_API_KEY en Vercel. (Resend: ${msg})` };
+    }
+    if (/domain/i.test(msg) && /verif/i.test(msg)) return { ok: false, error: `El dominio de ${box.address} todavía no está verificado en Resend. (Resend: ${msg})` };
+    return { ok: false, error: `Resend no aceptó el envío: ${msg || "error desconocido"}` };
   }
 
   const { data: id, error } = await supabase.rpc("admin_mail_record_sent", {
