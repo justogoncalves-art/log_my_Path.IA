@@ -8,7 +8,8 @@ export { verifyWebhook } from "@/lib/webhook-signature";
 export { composeHtml, escapeHtml, signatureHtml, textToHtml, type Signature } from "@/lib/webmail-format";
 
 // Correo de My Path (admin → Correo). Resend recibe y envía; acá se guarda todo para siempre
-// (Resend lo borra a los 30 días). La clave es RESEND_API_KEY y el secreto del webhook RESEND_WEBHOOK_SECRET.
+// (Resend lo borra a los 30 días). Clave propia RESEND_MAIL_API_KEY (acceso completo: enviar desde la casilla y leer
+// lo recibido); si no está, usa RESEND_API_KEY. El secreto del webhook es RESEND_WEBHOOK_SECRET.
 
 export const FOLDERS = ["inbox", "sent", "archive", "spam", "trash"] as const;
 export type Folder = (typeof FOLDERS)[number];
@@ -141,9 +142,11 @@ export const fmtAddr = (a: Addr) => (a.name ? `${a.name} <${a.address}>` : a.add
 // ─────────────────────────────────────────────────────────────
 // Resend
 // ─────────────────────────────────────────────────────────────
+export const mailApiKey = () => process.env.RESEND_MAIL_API_KEY || process.env.RESEND_API_KEY || "";
+
 async function resend<T>(path: string, init?: RequestInit): Promise<T> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error("Falta RESEND_API_KEY");
+  const key = mailApiKey();
+  if (!key) throw new Error("Falta RESEND_MAIL_API_KEY");
   const res = await fetch(`https://api.resend.com${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(init?.headers ?? {}) },
