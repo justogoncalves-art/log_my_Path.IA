@@ -29,7 +29,6 @@ export type AttachmentRow = { id: string; message_id: string; filename: string; 
 
 const LIST_FIELDS = "id, thread_id, folder, direction, from_addr, from_name, to_addrs, subject, snippet, is_read, has_attachments, at";
 export type ListRow = Pick<MailRow, "id" | "thread_id" | "folder" | "direction" | "from_addr" | "from_name" | "to_addrs" | "subject" | "snippet" | "is_read" | "has_attachments" | "at">;
-export type ThreadItem = ListRow & { count: number; unread: boolean };
 
 // ─────────────────────────────────────────────────────────────
 // Lecturas del admin (RLS: solo el admin de la plataforma)
@@ -59,40 +58,30 @@ export async function folderCounts(mailboxId: string): Promise<Record<Folder, nu
   return out;
 }
 
-// Conversaciones de una carpeta: el último mensaje de cada una, con cuántos tiene y si hay sin leer
-export async function listThreads(mailboxId: string, folder: Folder, q: string): Promise<ThreadItem[]> {
+// Mails de una carpeta, cada uno por separado (más nuevo primero)
+export async function listMessages(mailboxId: string, folder: Folder, q: string): Promise<ListRow[]> {
   const supabase = await createClient();
-  let query = supabase.from("mail_messages").select(LIST_FIELDS).eq("mailbox_id", mailboxId).eq("folder", folder).order("at", { ascending: false }).limit(400);
+  let query = supabase.from("mail_messages").select(LIST_FIELDS).eq("mailbox_id", mailboxId).eq("folder", folder).order("at", { ascending: false }).limit(200);
   const term = q.replace(/[%_,()*:."\\]/g, " ").trim().slice(0, 80);
   if (term) query = query.or(`subject.ilike.*${term}*,from_addr.ilike.*${term}*,from_name.ilike.*${term}*,snippet.ilike.*${term}*`);
   const { data } = await query;
-  const threads = new Map<string, ThreadItem>();
-  for (const r of (data ?? []) as ListRow[]) {
-    const t = threads.get(r.thread_id);
-    if (t) {
-      t.count += 1;
-      if (!r.is_read && r.direction === "in") t.unread = true;
-    } else threads.set(r.thread_id, { ...r, count: 1, unread: !r.is_read && r.direction === "in" });
-  }
-  return [...threads.values()].slice(0, 150);
+  return (data ?? []) as ListRow[];
 }
 
-// Toda la conversación (menos lo que está en la papelera, salvo que se mire la papelera)
-export async function getThread(threadId: string, folder: Folder) {
+// Un mail con sus adjuntos
+export async function getMessageView(id: string) {
   const supabase = await createClient();
-  let query = supabase
+  const { data } = await supabase
     .from("mail_messages")
     .select("id, thread_id, folder, direction, message_id, references_ids, from_addr, from_name, to_addrs, cc_addrs, reply_to, subject, snippet, text_body, is_read, has_attachments, at, auth")
-    .eq("thread_id", threadId)
-    .order("at");
-  if (folder !== "trash") query = query.neq("folder", "trash");
-  const { data } = await query;
-  const messages = (data ?? []) as Omit<MailRow, "html_body">[];
-  const ids = messages.filter((m) => m.has_attachments).map((m) => m.id);
-  const { data: atts } = ids.length
-    ? await supabase.from("mail_attachments").select("id, message_id, filename, content_type, size_bytes, inline").in("message_id", ids)
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+  const message = data as Omit<MailRow, "html_body">;
+  const { data: atts } = message.has_attachments
+    ? await supabase.from("mail_attachments").select("id, message_id, filename, content_type, size_bytes, inline").eq("message_id", id)
     : { data: [] };
-  return { messages, attachments: (atts ?? []) as AttachmentRow[] };
+  return { message, attachments: (atts ?? []) as AttachmentRow[] };
 }
 
 export async function getMessage(id: string): Promise<MailRow | null> {

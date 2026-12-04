@@ -54,22 +54,31 @@ export async function saveMailbox(_prev: MailResult | undefined, form: FormData)
 // ─────────────────────────────────────────────────────────────
 // Carpetas, leído y bloqueo
 // ─────────────────────────────────────────────────────────────
-export async function moveThread(threadId: string, from: string, to: string): Promise<MailResult> {
-  if (!(await admin()) || !z.uuid().safeParse(threadId).success || !isFolder(from) || !isFolder(to)) return { ok: false, error: "Sin acceso" };
+// Cada mail se mueve y se marca por separado
+export async function moveMessage(id: string, to: string): Promise<MailResult> {
+  if (!(await admin()) || !z.uuid().safeParse(id).success || !isFolder(to)) return { ok: false, error: "Sin acceso" };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_mail_move", { p_thread: threadId, p_from: from, p_to: to });
+  const { error } = await supabase.rpc("admin_mail_move_message", { p_id: id, p_to: to });
   if (error) return { ok: false, error: "No se pudo mover" };
   revalidatePath("/admin", "layout");
   return { ok: true };
 }
 
-export async function markThread(threadId: string, read: boolean): Promise<MailResult> {
-  if (!(await admin()) || !z.uuid().safeParse(threadId).success) return { ok: false, error: "Sin acceso" };
+export async function markMessage(id: string, read: boolean): Promise<MailResult> {
+  if (!(await admin()) || !z.uuid().safeParse(id).success) return { ok: false, error: "Sin acceso" };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_mail_mark", { p_thread: threadId, p_read: read });
+  const { error } = await supabase.rpc("admin_mail_mark_message", { p_id: id, p_read: read });
   if (error) return { ok: false, error: "No se pudo marcar" };
   revalidatePath("/admin", "layout");
   return { ok: true };
+}
+
+// Huella de novedades (último mail guardado + no leídos): la pantalla se refresca sola cuando cambia
+export async function mailStamp(): Promise<string | null> {
+  if (!(await admin())) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_mail_stamp");
+  return error ? null : String(data);
 }
 
 export async function blockSender(address: string, block: boolean): Promise<MailResult> {
@@ -207,6 +216,7 @@ export async function sendMail(input: z.input<typeof sendSchema>): Promise<MailR
       mailbox_id: box.id, thread_id: threadId, provider_id: providerId, in_reply_to: inReplyTo, references_ids: references,
       from_addr: box.address, from_name: box.display_name, to, cc, subject: p.subject || "(sin asunto)", html, text, snippet: snippetOf(p.body),
       attachments: attachments.map((a) => ({ filename: a.filename, content_type: a.content_type, size: a.size, path: a.storage })),
+      ...(p.replyTo && p.mode !== "reenviar" ? { reply_to_id: p.replyTo } : {}),
     },
   });
   revalidatePath("/admin", "layout");

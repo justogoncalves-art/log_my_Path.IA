@@ -1,17 +1,17 @@
 import { isUuid } from "@/lib/staff";
 import { createClient } from "@/lib/supabase/server";
-import { type Folder, folderCounts, getMailbox, getThread, isFolder, listThreads } from "@/lib/webmail";
+import { type Folder, folderCounts, getMailbox, getMessageView, isFolder, listMessages } from "@/lib/webmail";
 import { PageHeader } from "../page-header";
 import { MailboxForm } from "./mailbox-form";
-import { ThreadActions } from "./thread-actions";
+import { MessageActions } from "./message-actions";
 import { MailView } from "./view";
 
 export const metadata = { title: "Correo · Admin" };
 
 const nowMs = () => Date.now();
 
-// Correo de My Path: carpetas, conversaciones y lectura en tres columnas
-export default async function MailPage({ searchParams }: { searchParams: Promise<{ f?: string; t?: string; q?: string }> }) {
+// Correo de My Path: carpetas, mails (cada uno por separado) y lectura en tres columnas
+export default async function MailPage({ searchParams }: { searchParams: Promise<{ f?: string; m?: string; q?: string }> }) {
   const sp = await searchParams;
   const box = await getMailbox();
   if (!box) {
@@ -27,20 +27,19 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
 
   const folder: Folder = isFolder(sp.f) ? sp.f : "inbox";
   const q = (sp.q ?? "").slice(0, 80);
-  const threadId = isUuid(sp.t) ? sp.t! : null;
+  const messageId = isUuid(sp.m) ? sp.m! : null;
 
-  // Abrir una conversación la marca como leída
-  if (threadId) {
+  // Abrir un mail lo marca como leído
+  if (messageId) {
     const supabase = await createClient();
-    await supabase.rpc("admin_mail_mark", { p_thread: threadId, p_read: true });
+    await supabase.rpc("admin_mail_mark_message", { p_id: messageId, p_read: true });
   }
-  const [counts, threads, thread] = await Promise.all([
+  const [counts, messages, open] = await Promise.all([
     folderCounts(box.id),
-    listThreads(box.id, folder, q),
-    threadId ? getThread(threadId, folder) : Promise.resolve(null),
+    listMessages(box.id, folder, q),
+    messageId ? getMessageView(messageId) : Promise.resolve(null),
   ]);
-  const lastIn = thread ? [...thread.messages].reverse().find((m) => m.direction === "in") : undefined;
-  const last = thread?.messages[thread.messages.length - 1];
+  const m = open?.message;
   const backQs = new URLSearchParams({ ...(folder !== "inbox" ? { f: folder } : {}), ...(q ? { q } : {}) }).toString();
   const backHref = `/admin/correo${backQs ? `?${backQs}` : ""}`;
   return (
@@ -48,14 +47,12 @@ export default async function MailPage({ searchParams }: { searchParams: Promise
       box={box}
       folder={folder}
       q={q}
-      threadId={threadId}
+      messageId={messageId}
       counts={counts}
-      threads={threads}
-      thread={thread}
+      messages={messages}
+      open={open}
       now={nowMs()}
-      actions={
-        last ? <ThreadActions threadId={threadId!} folder={folder} lastId={last.id} replyId={(lastIn ?? last).id} sender={lastIn?.from_addr ?? null} backHref={backHref} /> : null
-      }
+      actions={m ? <MessageActions id={m.id} folder={folder} incoming={m.direction === "in"} sender={m.direction === "in" ? m.from_addr : null} backHref={backHref} /> : null}
     />
   );
 }

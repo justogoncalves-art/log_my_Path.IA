@@ -47,7 +47,7 @@ export default async function ComposePage({ searchParams }: { searchParams: Prom
   }
 
   const titles: Record<Mode, string> = { nuevo: "Nuevo mail", responder: "Responder", todos: "Responder a todos", reenviar: "Reenviar" };
-  const back = orig ? `/admin/correo?f=${orig.folder}&t=${orig.thread_id}` : "/admin/correo";
+  const back = orig ? `/admin/correo?f=${orig.folder}&m=${orig.id}` : "/admin/correo";
   return (
     <div className="mx-auto w-full max-w-[1600px]">
       <Link href={back} className="text-sm text-muted hover:text-ink">
