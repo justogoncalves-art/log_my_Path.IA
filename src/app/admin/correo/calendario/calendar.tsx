@@ -95,7 +95,7 @@ function draftFromEvent(ev: CalEvent): Draft {
 
 export function CalendarView({ events, anchor, hasVideo }: { events: CalEvent[]; anchor: string | null; hasVideo: boolean }) {
   const nowMin = useSyncExternalStore(subscribeMinute, minuteNow, () => null);
-  if (nowMin === null) return <div className="mt-6 h-[70vh] animate-pulse rounded-2xl border border-line bg-surface" aria-busy="true" />;
+  if (nowMin === null) return <div className="mt-4 h-[70vh] animate-pulse rounded-2xl border border-line bg-surface" aria-busy="true" />;
   return <Calendar events={events} anchor={anchor} hasVideo={hasVideo} now={new Date(nowMin * 60_000)} />;
 }
 
@@ -129,7 +129,7 @@ function Calendar({ events, anchor, hasVideo, now }: { events: CalEvent[]; ancho
   const nowTop = ((now.getHours() * 60 + now.getMinutes() - DAY_START) / 30) * ROW;
 
   return (
-    <div className="mt-6 grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div className="mt-4 grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
       {/* Columna izquierda: crear, mes completo y próximos */}
       <aside className="space-y-5">
         <button
@@ -212,7 +212,7 @@ function Calendar({ events, anchor, hasVideo, now }: { events: CalEvent[]; ancho
             </div>
 
             {/* Grilla de medias horas */}
-            <div ref={scroller} className="max-h-[calc(100vh-18rem)] min-h-[420px] overflow-y-auto">
+            <div ref={scroller} className="max-h-[calc(100vh-15rem)] min-h-[420px] overflow-y-auto">
               <div className="relative grid grid-cols-[56px_repeat(7,minmax(0,1fr))]" style={{ height: ROWS * ROW }}>
                 <div className="relative">
                   {Array.from({ length: ROWS / 2 }, (_, i) => (
