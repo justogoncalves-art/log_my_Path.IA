@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import type { Addr, AttachmentRow, Folder, ListRow, MailRow } from "@/lib/webmail";
 import { PageHeader } from "../page-header";
+import { MailTabs } from "./mail-tabs";
 
 // Pantalla del correo (sin lecturas: los datos llegan de page.tsx)
 const FOLDERS = ["inbox", "sent", "archive", "spam", "trash"] as const;
@@ -58,8 +59,9 @@ export function MailView({ box, folder, q, messageId, counts, messages, open, no
           <Icon name="lapiz" size={16} /> Redactar
         </Link>
       </PageHeader>
+      <MailTabs />
 
-      <div className="mt-6 grid gap-4 lg:h-[calc(100vh-11rem)] lg:min-h-[560px] lg:grid-cols-[190px_minmax(300px,380px)_minmax(0,1fr)]">
+      <div className="mt-5 grid gap-4 lg:h-[calc(100vh-14rem)] lg:min-h-[560px] lg:grid-cols-[190px_minmax(300px,380px)_minmax(0,1fr)]">
         {/* Carpetas */}
         <nav aria-label="Carpetas" className={`flex gap-1 overflow-x-auto lg:flex-col ${messageId ? "hidden lg:flex" : ""}`}>
           {FOLDERS.map((f) => (

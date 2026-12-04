@@ -150,7 +150,7 @@ async function resend<T>(path: string, init?: RequestInit): Promise<T> {
 
 export type OutgoingMail = {
   from: string; to: string[]; cc: string[]; subject: string; html: string; text: string;
-  headers?: Record<string, string>; attachments: { filename: string; path: string }[];
+  headers?: Record<string, string>; attachments: { filename: string; path?: string; content?: string; content_type?: string }[];
 };
 export async function sendViaResend(m: OutgoingMail): Promise<string> {
   const r = await resend<{ id: string }>("/emails", {

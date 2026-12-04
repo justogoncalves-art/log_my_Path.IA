@@ -35,6 +35,11 @@ export const ICONS: Record<string, React.ReactNode> = {
   lapiz: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
   bloquear: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M5.6 5.6l12.8 12.8" />,
   sobre: <path d="M3 6h18v12H3zM3 7l9 6 9-6" />,
+  calendario: <path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" />,
+  link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
+  mas: <path d="M12 5v14M5 12h14" />,
+  izq: <path d="M15 18l-6-6 6-6" />,
+  der: <path d="M9 18l6-6-6-6" />,
 };
 
 
