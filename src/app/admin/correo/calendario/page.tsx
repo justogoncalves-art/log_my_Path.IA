@@ -1,8 +1,7 @@
 import { redirect } from "next/navigation";
 import { hasVideo, listEvents } from "@/lib/calendar";
 import { getMailbox } from "@/lib/webmail";
-import { PageHeader } from "../../page-header";
-import { MailTabs } from "../mail-tabs";
+import { MailBar } from "../mail-tabs";
 import { CalendarView } from "./calendar";
 
 export const metadata = { title: "Calendario · Admin" };
@@ -19,9 +18,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const center = new Date(`${anchor ?? todayUtc()}T12:00:00Z`).getTime();
   const events = await listEvents(box.id, new Date(center - 50 * 86400_000).toISOString(), new Date(center + 50 * 86400_000).toISOString());
   return (
-    <div className="mx-auto w-full max-w-[1600px]">
-      <PageHeader icon="calendario" eyebrow="General" title="Calendario" lead={`Reuniones y videollamadas de ${box.address}`} />
-      <MailTabs />
+    <div className="w-full md:-mx-5 md:-mt-3 md:w-[calc(100%+2.5rem)]">
+      <MailBar address={box.address} section="cal" />
       <CalendarView events={events} anchor={anchor} hasVideo={hasVideo()} />
     </div>
   );

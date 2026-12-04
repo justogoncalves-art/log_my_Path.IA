@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Icon } from "@/components/icon";
 import type { Addr, AttachmentRow, Folder, ListRow, MailRow } from "@/lib/webmail";
-import { PageHeader } from "../page-header";
-import { MailTabs } from "./mail-tabs";
+import { MailBar } from "./mail-tabs";
+import { RowActions } from "./row-actions";
 
 // Pantalla del correo (sin lecturas: los datos llegan de page.tsx)
 const FOLDERS = ["inbox", "sent", "archive", "spam", "trash"] as const;
@@ -50,38 +50,14 @@ export function MailView({ box, folder, q, messageId, counts, messages, open, no
   const m = open?.message;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px]">
-      <PageHeader icon="mail" eyebrow="General" title="Correo" lead={`${box.display_name} · ${box.address}`}>
-        <Link href="/admin/correo/firma" className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3.5 py-2 font-display text-sm font-medium hover:bg-oat">
-          <Icon name="lapiz" size={16} /> Firma y casilla
-        </Link>
-        <Link href="/admin/correo/redactar" className="inline-flex items-center gap-2 rounded-lg bg-opulent px-4 py-2 font-display text-sm font-semibold text-white shadow-sm hover:bg-opulent/90">
-          <Icon name="lapiz" size={16} /> Redactar
-        </Link>
-      </PageHeader>
-      <MailTabs />
+    <div className="w-full md:-mx-5 md:-mt-3 md:w-[calc(100%+2.5rem)]">
+      <MailBar
+        address={box.address}
+        section="mail"
+        folders={FOLDERS.map((f) => ({ key: f, label: FOLDER_LABEL[f], icon: FOLDER_ICON[f], href: link({ f, q: "" }), count: counts[f], active: f === folder }))}
+      />
 
-      <div className="mt-5 grid gap-4 lg:h-[calc(100vh-14rem)] lg:min-h-[560px] lg:grid-cols-[190px_minmax(300px,380px)_minmax(0,1fr)]">
-        {/* Carpetas */}
-        <nav aria-label="Carpetas" className={`flex gap-1 overflow-x-auto lg:flex-col ${messageId ? "hidden lg:flex" : ""}`}>
-          {FOLDERS.map((f) => (
-            <Link
-              key={f}
-              href={link({ f, q: "" })}
-              aria-current={f === folder ? "page" : undefined}
-              className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2.5 font-display text-sm transition-colors ${
-                f === folder ? "bg-opulent text-white shadow-sm" : "text-ink hover:bg-surface"
-              }`}
-            >
-              <Icon name={FOLDER_ICON[f]} size={17} />
-              {FOLDER_LABEL[f]}
-              {counts[f] ? (
-                <span className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${f === folder ? "bg-white/20" : "bg-celeste/15 text-opulent"}`}>{counts[f]}</span>
-              ) : null}
-            </Link>
-          ))}
-        </nav>
-
+      <div className="mt-4 grid gap-4 lg:h-[calc(100vh-8.5rem)] lg:min-h-[560px] lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)]">
         {/* Lista de mails (cada uno por separado) */}
         <section aria-label={FOLDER_LABEL[folder]} className={`flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface ${messageId ? "hidden lg:flex" : ""}`}>
           <form className="border-b border-line p-3" action="/admin/correo">
@@ -101,7 +77,7 @@ export function MailView({ box, folder, q, messageId, counts, messages, open, no
                 const active = t.id === messageId;
                 const unread = t.direction === "in" && !t.is_read;
                 return (
-                  <li key={t.id}>
+                  <li key={t.id} className="relative">
                     <Link
                       href={link({ m: t.id })}
                       className={`flex gap-3 border-b border-line/60 px-4 py-3 transition-colors ${active ? "bg-celeste/10" : "hover:bg-oat/60"}`}
@@ -118,9 +94,10 @@ export function MailView({ box, folder, q, messageId, counts, messages, open, no
                           {t.has_attachments ? <Icon name="clip" size={13} className="shrink-0 text-muted" /> : null}
                           <span className="truncate">{t.subject || "(sin asunto)"}</span>
                         </span>
-                        <span className="mt-0.5 block truncate text-xs text-muted">{t.snippet}</span>
+                        <span className="mt-0.5 block truncate pr-16 text-xs text-muted">{t.snippet}</span>
                       </span>
                     </Link>
+                    <RowActions id={t.id} canDelete={folder !== "trash"} leaveTo={active ? link({}) : null} />
                   </li>
                 );
               })
