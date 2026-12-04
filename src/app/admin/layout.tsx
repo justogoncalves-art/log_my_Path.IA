@@ -4,6 +4,7 @@ import { logout } from "@/app/actions/auth";
 import { Brand } from "@/components/brand";
 import { getMe } from "@/lib/dal";
 import { unreadCount } from "@/lib/webmail";
+import { MailWatch } from "./mail-watch";
 import { AdminNav } from "./nav";
 
 // El panel de administración solo lo usa My Path: por ahora en español.
@@ -20,6 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.25em] text-[#9fb7bf]">Administración</p>
         </Link>
         <AdminNav badges={{ "/admin/correo": unread }} />
+        <MailWatch />
         <div className="mt-auto flex items-center gap-3 rounded-xl bg-white/5 px-3 py-3">
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-celeste/25 font-display text-sm font-bold text-white">
             {me.firstName.slice(0, 1)}

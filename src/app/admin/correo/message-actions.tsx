@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Icon } from "@/components/icon";
-import { blockSender, markThread, moveThread } from "./actions";
+import { blockSender, markMessage, moveMessage } from "./actions";
 
 type Folder = "inbox" | "sent" | "archive" | "spam" | "trash";
 
-// Barra de acciones de una conversación: responder, reenviar, mover, marcar y bloquear
-export function ThreadActions({ threadId, folder, lastId, replyId, sender, backHref }: {
-  threadId: string; folder: Folder; lastId: string; replyId: string; sender: string | null; backHref: string;
+// Barra de acciones de un mail: responder, reenviar, mover, marcar y bloquear
+export function MessageActions({ id, folder, incoming, sender, backHref }: {
+  id: string; folder: Folder; incoming: boolean; sender: string | null; backHref: string;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -31,17 +31,17 @@ export function ThreadActions({ threadId, folder, lastId, replyId, sender, backH
   const base = "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-display text-sm disabled:opacity-50";
   const btn = `${base} border-line bg-surface hover:bg-oat`;
   const primary = `${base} border-opulent bg-opulent text-white hover:bg-opulent/90`;
-  const move = (to: Folder) => run(() => moveThread(threadId, folder, to));
+  const move = (to: Folder) => run(() => moveMessage(id, to));
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Link href={`/admin/correo/redactar?re=${replyId}&modo=responder`} className={primary}>
+      <Link href={`/admin/correo/redactar?re=${id}&modo=responder`} className={primary}>
         <Icon name="responder" size={16} /> Responder
       </Link>
-      <Link href={`/admin/correo/redactar?re=${replyId}&modo=todos`} className={btn}>
+      <Link href={`/admin/correo/redactar?re=${id}&modo=todos`} className={btn}>
         <Icon name="todos" size={16} /> A todos
       </Link>
-      <Link href={`/admin/correo/redactar?re=${lastId}&modo=reenviar`} className={btn}>
+      <Link href={`/admin/correo/redactar?re=${id}&modo=reenviar`} className={btn}>
         <Icon name="reenviar" size={16} /> Reenviar
       </Link>
       <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden />
@@ -65,8 +65,8 @@ export function ThreadActions({ threadId, folder, lastId, replyId, sender, backH
           <Icon name="papelera" size={16} /> Papelera
         </button>
       ) : null}
-      {folder === "inbox" || folder === "archive" ? (
-        <button type="button" disabled={pending} onClick={() => run(() => markThread(threadId, false))} className={btn}>
+      {incoming && (folder === "inbox" || folder === "archive") ? (
+        <button type="button" disabled={pending} onClick={() => run(() => markMessage(id, false))} className={btn}>
           <Icon name="sobre" size={16} /> No leído
         </button>
       ) : null}
