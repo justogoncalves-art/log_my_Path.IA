@@ -40,6 +40,8 @@ export const ICONS: Record<string, React.ReactNode> = {
   mas: <path d="M12 5v14M5 12h14" />,
   izq: <path d="M15 18l-6-6 6-6" />,
   der: <path d="M9 18l6-6-6-6" />,
+  salir: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
+  panel: <path d="M4 4h16v16H4zM9 4v16" />,
 };
 
 
