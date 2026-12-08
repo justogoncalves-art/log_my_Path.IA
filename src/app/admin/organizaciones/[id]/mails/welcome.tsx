@@ -34,7 +34,11 @@ export function CampaignList({ campaigns, classNames }: { campaigns: Campaign[];
               <td className="border-b border-line/60 px-2 py-2">{new Date(c.send_at).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</td>
               <td className="border-b border-line/60 px-2 py-2">{c.subject}</td>
               <td className="border-b border-line/60 px-2 py-2">
-                {c.class_id ? classNames[c.class_id] ?? "Clase" : "Toda la organización"}
+                {c.person_ids?.length
+                  ? `${c.person_ids.length} ${c.person_ids.length === 1 ? "persona elegida" : "personas elegidas"}`
+                  : c.class_id
+                    ? classNames[c.class_id] ?? "Clase"
+                    : "Toda la organización"}
                 {c.only_new ? <span className="block text-xs text-muted">Solo quienes no ingresaron</span> : null}
               </td>
               <td className="border-b border-line/60 px-2 py-2">{STATUS[c.status] ?? c.status}</td>
@@ -74,8 +78,67 @@ function preview(html: string) {
   return html.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k: string) => values[k] ?? m);
 }
 
-export function WelcomeForm({ orgId, classes }: { orgId: string; classes: Array<{ id: string; name: string }> }) {
+export type PendingPerson = { id: string; name: string; email: string; group: string | null; hasAccount: boolean };
+
+const PEOPLE = "__personas";
+
+// Lista de quienes todavía no ingresaron, para elegir uno por uno
+function PeoplePicker({ people }: { people: PendingPerson[] }) {
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const term = q.trim().toLowerCase();
+  const visible = term ? people.filter((p) => `${p.name} ${p.email} ${p.group ?? ""}`.toLowerCase().includes(term)) : people;
+  const allVisible = visible.length > 0 && visible.every((p) => picked.has(p.id));
+  const toggle = (id: string, on: boolean) =>
+    setPicked((s) => {
+      const n = new Set(s);
+      if (on) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+  if (!people.length) return <p className="rounded-lg border border-line bg-oat/50 px-4 py-3 text-sm text-muted">Todas las personas ya ingresaron a la plataforma.</p>;
+  return (
+    <div className="rounded-xl border border-line">
+      <div className="flex flex-wrap items-center gap-3 border-b border-line px-3 py-2.5">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, mail o clase" aria-label="Buscar persona" className={`${inputCls} max-w-xs`} />
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={allVisible}
+            onChange={(e) => setPicked((s) => { const n = new Set(s); for (const p of visible) { if (e.target.checked) n.add(p.id); else n.delete(p.id); } return n; })}
+          />
+          Elegir {term ? "los que se ven" : "todos"} ({visible.length})
+        </label>
+        <span className="ml-auto text-sm font-semibold text-opulent">{picked.size} {picked.size === 1 ? "elegida" : "elegidas"}</span>
+      </div>
+      <ul className="max-h-72 overflow-y-auto">
+        {visible.map((p) => (
+          <li key={p.id} className="border-b border-line/50 last:border-0">
+            <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-oat/50">
+              <input type="checkbox" checked={picked.has(p.id)} onChange={(e) => toggle(p.id, e.target.checked)} />
+              <span className="min-w-0 flex-1">
+                <span className="font-medium">{p.name}</span>
+                <span className="ml-2 text-xs text-muted">{p.email}</span>
+              </span>
+              {p.group ? <span className="text-xs text-muted">{p.group}</span> : null}
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${p.hasAccount ? "bg-celeste/15 text-opulent" : "bg-[#c98a1b]/15 text-[#7a5310]"}`}>
+                {p.hasAccount ? "No ingresó" : "Sin acceso aún"}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {[...picked].map((id) => (
+        <input key={id} type="hidden" name="people" value={id} />
+      ))}
+    </div>
+  );
+}
+
+export function WelcomeForm({ orgId, classes, pending }: { orgId: string; classes: Array<{ id: string; name: string }>; pending?: PendingPerson[] }) {
   const [html, setHtml] = useState(SAMPLE);
+  // En la ficha de la organización arranca en "elegir personas"; en el alta (nadie ingresó todavía) en toda la organización
+  const [to, setTo] = useState(pending ? PEOPLE : "");
   // Diferencia con UTC de la fecha elegida, según el navegador (respeta horario de verano)
   const [tz, setTz] = useState(0);
 
@@ -88,13 +151,16 @@ export function WelcomeForm({ orgId, classes }: { orgId: string; classes: Array<
     <ActionForm action={scheduleWelcome} submit="Programar" className="mt-4 flex flex-col gap-4">
       <input type="hidden" name="org" value={orgId} />
       <input type="hidden" name="tz" value={tz} />
+      <input type="hidden" name="target" value={to === PEOPLE ? "personas" : "grupo"} />
+      <input type="hidden" name="classId" value={to === PEOPLE ? "" : to} />
       <div className="grid gap-3 md:grid-cols-3">
         <Label text="Para">
-          <select name="classId" className={inputCls} defaultValue="">
+          <select className={inputCls} value={to} onChange={(e) => setTo(e.target.value)}>
+            {pending ? <option value={PEOPLE}>Personas que no ingresaron (elegir una por una) · {pending.length}</option> : null}
             <option value="">Toda la organización</option>
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                Clase {c.name}
               </option>
             ))}
           </select>
@@ -112,6 +178,7 @@ export function WelcomeForm({ orgId, classes }: { orgId: string; classes: Array<
           <input name="subject" required maxLength={200} defaultValue="Bienvenido a MY PATH.IA" className={inputCls} />
         </Label>
       </div>
+      {to === PEOPLE && pending ? <PeoplePicker people={pending} /> : null}
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="onlyNew" defaultChecked /> Solo a quienes todavía no ingresaron (no le cambia la contraseña a quien ya entró)
       </label>

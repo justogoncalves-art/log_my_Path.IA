@@ -56,7 +56,7 @@ const moduleIds = z.array(z.string().regex(/^[a-z]{2,20}$/)).max(20);
 const SAFE_ERRORS = [
   "módulo inexistente", "idioma inexistente", "capítulos inválidos", "tipo de pregunta inválido", "dimensión inexistente",
   "datos inválidos", "clase inexistente", "programa inexistente", "la persona no pertenece a la organización",
-  "clase de otra organización", "el alumno tiene que tener una sola clase", "un coordinador ve todas las clases",
+  "clase de otra organización", "persona de otra organización", "elegí entre 1 y 500 personas", "el alumno tiene que tener una sola clase", "un coordinador ve todas las clases",
   "mail inválido", "el mail ya lo usa otra persona", "tope inválido", "límite diario inválido", "carreras sin su universidad", "la plantilla tiene que incluir {{contrasena}}",
 ];
 
@@ -293,6 +293,7 @@ export async function scheduleWelcome(_prev: ActionResult | undefined, form: For
       subject: z.string().trim().min(3).max(200),
       html: z.string().min(20).max(200000),
       onlyNew: z.boolean(),
+      people: z.array(z.uuid()).min(1).max(500).optional(),
     })
     .safeParse({
       org: form.get("org"),
@@ -302,15 +303,20 @@ export async function scheduleWelcome(_prev: ActionResult | undefined, form: For
       subject: form.get("subject"),
       html: form.get("html"),
       onlyNew: form.get("onlyNew") === "on",
+      people: form.get("target") === "personas" ? form.getAll("people").map(String) : undefined,
     });
-  if (!parsed.success) return { ok: false, error: "Completá fecha, asunto y la plantilla HTML" };
+  if (!parsed.success) {
+    if (form.get("target") === "personas" && !form.getAll("people").length) return { ok: false, error: "Elegí al menos una persona" };
+    return { ok: false, error: "Completá fecha, asunto y la plantilla HTML" };
+  }
   const d = parsed.data;
   // La fecha llega en la hora local del navegador; tz = minutos de diferencia con UTC
   const sendAt = new Date(new Date(`${d.sendAt}:00Z`).getTime() + d.tz * 60000).toISOString();
   const { error } = await rpc("admin_schedule_welcome", {
-    p_org: d.org, p_class: d.classId ?? null, p_send_at: sendAt, p_subject: d.subject, p_html: d.html, p_only_new: d.onlyNew,
+    p_org: d.org, p_class: d.people ? null : d.classId ?? null, p_send_at: sendAt, p_subject: d.subject, p_html: d.html, p_only_new: d.onlyNew,
+    p_people: d.people ?? null,
   });
-  return done(error, "Mail programado");
+  return done(error, d.people ? `Mail programado para ${d.people.length} ${d.people.length === 1 ? "persona" : "personas"}` : "Mail programado");
 }
 
 export async function cancelWelcome(campaignId: string): Promise<ActionResult> {
