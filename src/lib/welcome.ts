@@ -11,6 +11,7 @@ type Campaign = {
   id: string;
   organization_id: string;
   class_id: string | null;
+  person_ids: string[] | null;
   subject: string;
   template_html: string;
   only_new: boolean;
@@ -52,7 +53,7 @@ export async function runWelcomeCampaigns(opts: { campaignId?: string; maxPeople
 
   let q = svc
     .from("welcome_campaigns")
-    .select("id, organization_id, class_id, subject, template_html, only_new, sent_count, failed_count")
+    .select("id, organization_id, class_id, person_ids, subject, template_html, only_new, sent_count, failed_count")
     .in("status", ["programado", "enviando"])
     .lte("send_at", new Date().toISOString())
     .order("send_at")
@@ -173,7 +174,9 @@ async function loadTargets(svc: NonNullable<ReturnType<typeof serviceClient>>, c
     if (!data || data.length < PAGE) break;
   }
 
+  // Envío a personas elegidas una por una: solo esas
+  const chosen = c.person_ids?.length ? new Set(c.person_ids) : null;
   return [...people.values()].filter(
-    (p) => !done.has(p.id) && (!c.only_new || !p.auth_user_id || p.must_change_password),
+    (p) => (!chosen || chosen.has(p.id)) && !done.has(p.id) && (!c.only_new || !p.auth_user_id || p.must_change_password),
   );
 }

@@ -147,9 +147,25 @@ export async function listPeople(
   return { rows, total: rows[0]?.total ?? 0 };
 }
 
+// Personas activas que todavía no ingresaron (sin cuenta o sin cambiar la contraseña inicial), de a 200
+export async function listNotLoggedIn(orgId: string): Promise<PersonRow[]> {
+  const supabase = await createClient();
+  const out: PersonRow[] = [];
+  for (let offset = 0; offset < 5000; offset += 200) {
+    const { data } = await supabase.rpc("admin_people", {
+      p_org: orgId, p_search: null, p_role: null, p_class: null, p_status: "activos", p_limit: 200, p_offset: offset,
+    });
+    const rows = (data ?? []) as PersonRow[];
+    out.push(...rows.filter((p) => !p.deleted && p.membership_active && (!p.has_account || p.must_change_password)));
+    if (rows.length < 200) break;
+  }
+  return out;
+}
+
 export type Campaign = {
   id: string;
   class_id: string | null;
+  person_ids: string[] | null;
   send_at: string;
   subject: string;
   status: string;
@@ -162,7 +178,7 @@ export async function listCampaigns(orgId: string): Promise<Campaign[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("welcome_campaigns")
-    .select("id, class_id, send_at, subject, status, only_new, sent_count, failed_count")
+    .select("id, class_id, person_ids, send_at, subject, status, only_new, sent_count, failed_count")
     .eq("organization_id", orgId)
     .order("send_at", { ascending: false });
   return (data ?? []) as Campaign[];

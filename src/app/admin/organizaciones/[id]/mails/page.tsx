@@ -1,9 +1,13 @@
-import { listCampaigns, orgClasses } from "@/lib/admin-data";
-import { CampaignList, WelcomeForm } from "./welcome";
+import { listCampaigns, listNotLoggedIn, orgClasses } from "@/lib/admin-data";
+import { CampaignList, type PendingPerson, WelcomeForm } from "./welcome";
 
 export default async function MailsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [campaigns, classes] = await Promise.all([listCampaigns(id), orgClasses(id)]);
+  const [campaigns, classes, people] = await Promise.all([listCampaigns(id), orgClasses(id), listNotLoggedIn(id)]);
+  // Quienes todavía no ingresaron (sin cuenta o sin cambiar la contraseña inicial), para el envío uno por uno
+  const pending: PendingPerson[] = people
+    .map((p) => ({ id: p.person_id, name: `${p.last_name}, ${p.first_name}`, email: p.email, group: p.role === "docente" ? `Docente${p.teacher_classes ? ` · ${p.teacher_classes}` : ""}` : p.class_name, hasAccount: p.has_account }))
+    .sort((a, b) => a.name.localeCompare(b.name, "es"));
   const classNames = Object.fromEntries(classes.map((c) => [c.id, c.name]));
   const configured = Boolean(process.env.SUPABASE_SECRET_KEY && process.env.RESEND_API_KEY);
   return (
@@ -23,7 +27,7 @@ export default async function MailsPage({ params }: { params: Promise<{ id: stri
           Sale el día elegido a las 7 h (hora Argentina), o al instante con “Enviar ahora”. A cada persona se le genera una contraseña al
           azar que va solo en el mail.
         </p>
-        <WelcomeForm orgId={id} classes={classes.map((c) => ({ id: c.id, name: c.name }))} />
+        <WelcomeForm orgId={id} classes={classes.map((c) => ({ id: c.id, name: c.name }))} pending={pending} />
       </section>
     </div>
   );
