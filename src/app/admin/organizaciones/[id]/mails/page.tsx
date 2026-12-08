@@ -24,7 +24,7 @@ export default async function MailsPage({ params }: { params: Promise<{ id: stri
       <section className="rounded-2xl border border-line bg-surface p-6">
         <h2 className="font-display text-lg font-semibold">Programar mail de bienvenida</h2>
         <p className="mt-1 text-sm text-muted">
-          Sale el día elegido a las 7 h (hora Argentina), o al instante con “Enviar ahora”. A cada persona se le genera una contraseña al
+          Sale el día y a la hora elegidos (se revisa cada 5 minutos), o al instante con “Enviar ahora”. A cada persona se le genera una contraseña al
           azar que va solo en el mail.
         </p>
         <WelcomeForm orgId={id} classes={classes.map((c) => ({ id: c.id, name: c.name }))} pending={pending} />
