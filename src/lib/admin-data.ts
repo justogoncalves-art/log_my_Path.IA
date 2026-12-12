@@ -119,32 +119,85 @@ export type PersonRow = {
   progress?: { completed: number; total: number; pct: number; status: "reporte" | "en_proceso" | "sin_comenzar" };
 };
 
+export const PEOPLE_SORTS = ["persona", "tipo", "clase", "estado", "avance", "reporte", "conexion"] as const;
+export type PeopleSort = { key: (typeof PEOPLE_SORTS)[number]; dir: "asc" | "desc" };
+
+const ROLE_RANK: Record<PersonRow["role"], number> = { alumno: 0, docente: 1, coordinador: 2, profesional: 3 };
+const REPORT_RANK = { reporte: 2, en_proceso: 1, sin_comenzar: 0 } as const;
+// Estado de la cuenta: Activo, No ingresó, Sin acceso aún, De baja, Eliminado
+const statusRank = (p: PersonRow) => (p.deleted ? 4 : !p.membership_active ? 3 : !p.has_account ? 2 : p.must_change_password ? 1 : 0);
+const byName = (a: PersonRow, b: PersonRow) =>
+  a.last_name.localeCompare(b.last_name, "es", { sensitivity: "base" }) || a.first_name.localeCompare(b.first_name, "es", { sensitivity: "base" });
+const classOf = (p: PersonRow) => (p.role === "docente" ? p.teacher_classes : p.class_name) ?? "";
+
+// Compara por la columna elegida; los que no tienen dato (docentes sin avance, nunca conectados) van siempre al final
+function comparePeople(key: PeopleSort["key"], dir: 1 | -1) {
+  const nullsLast = (x: number | null, y: number | null) => (x === null ? (y === null ? 0 : 1) : y === null ? -1 : dir * (x - y));
+  return (a: PersonRow, b: PersonRow) => {
+    let c = 0;
+    if (key === "persona") c = dir * byName(a, b);
+    else if (key === "tipo") c = dir * (ROLE_RANK[a.role] - ROLE_RANK[b.role]);
+    else if (key === "clase") c = dir * classOf(a).localeCompare(classOf(b), "es", { numeric: true, sensitivity: "base" });
+    else if (key === "estado") c = dir * (statusRank(a) - statusRank(b));
+    else if (key === "avance") c = nullsLast(a.progress?.pct ?? null, b.progress?.pct ?? null);
+    else if (key === "reporte")
+      c = nullsLast(a.progress ? REPORT_RANK[a.progress.status] : null, b.progress ? REPORT_RANK[b.progress.status] : null) ||
+        nullsLast(a.progress?.pct ?? null, b.progress?.pct ?? null);
+    else if (key === "conexion") c = nullsLast(a.last_seen ? Date.parse(a.last_seen) : null, b.last_seen ? Date.parse(b.last_seen) : null);
+    return c || byName(a, b);
+  };
+}
+
+// Personas de la organización con su avance. Sin orden elegido, pagina en la base (orden alfabético);
+// con orden, trae todas las del filtro (de a 200, el tope de admin_people), ordena y después pagina.
 export async function listPeople(
   orgId: string,
-  f: { q?: string; role?: string; classId?: string; status?: string; page: number },
+  f: { q?: string; role?: string; classId?: string; status?: string; page: number; sort?: PeopleSort },
   pageSize = 50,
 ) {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("admin_people", {
-    p_org: orgId,
-    p_search: f.q ?? null,
-    p_role: f.role ?? null,
-    p_class: f.classId ?? null,
-    p_status: f.status ?? "activos",
-    p_limit: pageSize,
-    p_offset: (f.page - 1) * pageSize,
-  });
-  const rows = (data ?? []) as PersonRow[];
+  const fetchPage = async (limit: number, offset: number) => {
+    const { data } = await supabase.rpc("admin_people", {
+      p_org: orgId,
+      p_search: f.q ?? null,
+      p_role: f.role ?? null,
+      p_class: f.classId ?? null,
+      p_status: f.status ?? "activos",
+      p_limit: limit,
+      p_offset: offset,
+    });
+    return (data ?? []) as PersonRow[];
+  };
+
+  let rows: PersonRow[];
+  if (f.sort) {
+    rows = [];
+    for (let offset = 0; offset < 10000; offset += 200) {
+      const chunk = await fetchPage(200, offset);
+      rows.push(...chunk);
+      if (chunk.length < 200) break;
+    }
+  } else {
+    rows = await fetchPage(pageSize, (f.page - 1) * pageSize);
+  }
+  const total = rows[0]?.total ?? 0;
+
   const students = rows.filter((r) => r.role === "alumno").map((r) => r.person_id);
   if (students.length) {
-    const { data: prog } = await supabase.rpc("admin_people_progress", { p_org: orgId, p_people: students });
-    const map = new Map(((prog ?? []) as ({ person_id: string } & NonNullable<PersonRow["progress"]>)[]).map((x) => [x.person_id, x]));
-    for (const r of rows) {
-      const x = map.get(r.person_id);
-      if (r.role === "alumno") r.progress = x ? { completed: x.completed, total: x.total, pct: x.pct, status: x.status } : { completed: 0, total: 0, pct: 0, status: "sin_comenzar" };
+    const map = new Map<string, NonNullable<PersonRow["progress"]>>();
+    for (let i = 0; i < students.length; i += 500) {
+      const { data: prog } = await supabase.rpc("admin_people_progress", { p_org: orgId, p_people: students.slice(i, i + 500) });
+      for (const x of (prog ?? []) as ({ person_id: string } & NonNullable<PersonRow["progress"]>)[])
+        map.set(x.person_id, { completed: x.completed, total: x.total, pct: x.pct, status: x.status });
     }
+    for (const r of rows) if (r.role === "alumno") r.progress = map.get(r.person_id) ?? { completed: 0, total: 0, pct: 0, status: "sin_comenzar" };
   }
-  return { rows, total: rows[0]?.total ?? 0 };
+
+  if (f.sort) {
+    rows.sort(comparePeople(f.sort.key, f.sort.dir === "asc" ? 1 : -1));
+    rows = rows.slice((f.page - 1) * pageSize, f.page * pageSize);
+  }
+  return { rows, total };
 }
 
 // Personas activas que todavía no ingresaron (sin cuenta o sin cambiar la contraseña inicial), de a 200
