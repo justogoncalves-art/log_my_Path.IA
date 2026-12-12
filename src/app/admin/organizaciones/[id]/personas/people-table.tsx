@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useState, useTransition } from "react";
 import {
   changeEmail,
@@ -11,7 +12,7 @@ import {
   temporaryPassword,
 } from "@/app/admin/actions";
 import { btnGhostCls, inputCls, Result, useAction } from "@/app/admin/ui";
-import type { PersonRow } from "@/lib/admin-data";
+import type { PeopleSort, PersonRow } from "@/lib/admin-data";
 
 type Opt = { id: string; name: string };
 
@@ -61,7 +62,56 @@ function lastSeen(v: string | null) {
   return new Date(v).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit" });
 }
 
-export function PeopleTable({ orgId, rows, classes, modules }: { orgId: string; rows: PersonRow[]; classes: Opt[]; modules: Opt[] }) {
+// Columnas ordenables: los números y fechas empiezan de mayor a menor; los textos, de la A a la Z
+const COLS: { key: PeopleSort["key"]; label: string; first: PeopleSort["dir"] }[] = [
+  { key: "persona", label: "Persona", first: "asc" },
+  { key: "tipo", label: "Tipo", first: "asc" },
+  { key: "clase", label: "Clase", first: "asc" },
+  { key: "estado", label: "Estado", first: "asc" },
+  { key: "avance", label: "Avance", first: "desc" },
+  { key: "reporte", label: "Reporte", first: "desc" },
+  { key: "conexion", label: "Última conexión", first: "desc" },
+];
+
+function SortHeader({ col, sort, baseQuery }: { col: (typeof COLS)[number]; sort?: PeopleSort; baseQuery: string }) {
+  const active = sort?.key === col.key;
+  const next = active ? (sort.dir === "asc" ? "desc" : "asc") : col.first;
+  const u = new URLSearchParams(baseQuery);
+  u.set("orden", col.key);
+  u.set("dir", next);
+  const arrow = active ? (sort.dir === "asc" ? "↑" : "↓") : "↕";
+  return (
+    <th className="border-b border-line px-4 py-3 font-semibold" aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <Link
+        href={`?${u.toString()}`}
+        scroll={false}
+        className={`group inline-flex items-center gap-1 hover:text-ink ${active ? "text-ink" : ""}`}
+        title={`Ordenar por ${col.label.toLowerCase()}`}
+      >
+        {col.label}
+        <span aria-hidden className={active ? "text-opulent" : "opacity-40 group-hover:opacity-80"}>
+          {arrow}
+        </span>
+      </Link>
+    </th>
+  );
+}
+
+export function PeopleTable({
+  orgId,
+  rows,
+  classes,
+  modules,
+  sort,
+  baseQuery,
+}: {
+  orgId: string;
+  rows: PersonRow[];
+  classes: Opt[];
+  modules: Opt[];
+  sort?: PeopleSort;
+  baseQuery: string;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   if (!rows.length) return <p className="rounded-xl border border-line bg-surface p-5 text-muted">No hay personas con ese filtro.</p>;
   return (
@@ -69,13 +119,9 @@ export function PeopleTable({ orgId, rows, classes, modules }: { orgId: string; 
       <table className="w-full min-w-[980px] border-collapse text-sm">
         <thead className="text-left text-xs text-muted">
           <tr>
-            <th className="border-b border-line px-4 py-3 font-semibold">Persona</th>
-            <th className="border-b border-line px-4 py-3 font-semibold">Tipo</th>
-            <th className="border-b border-line px-4 py-3 font-semibold">Clase</th>
-            <th className="border-b border-line px-4 py-3 font-semibold">Estado</th>
-            <th className="border-b border-line px-4 py-3 font-semibold">Avance</th>
-            <th className="border-b border-line px-4 py-3 font-semibold">Reporte</th>
-            <th className="border-b border-line px-4 py-3 font-semibold">Última conexión</th>
+            {COLS.map((c) => (
+              <SortHeader key={c.key} col={c} sort={sort} baseQuery={baseQuery} />
+            ))}
             <th className="border-b border-line px-4 py-3" />
           </tr>
         </thead>
