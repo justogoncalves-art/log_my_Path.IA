@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { adminDashboard } from "@/lib/admin-data";
 import { OrgCard } from "../org-card";
+import { RestoreOrg } from "./[id]/delete-org";
 
 export default async function OrgsPage() {
   const dash = await adminDashboard();
@@ -38,6 +39,28 @@ export default async function OrgsPage() {
             ))}
           </div>
         </section>
+      ) : null}
+
+      {dash?.deleted?.length ? (
+        <details className="mt-10 rounded-2xl border border-line bg-surface p-5">
+          <summary className="cursor-pointer font-display text-lg font-bold text-muted">Eliminadas ({dash.deleted.length})</summary>
+          <p className="mt-2 text-sm text-muted">No se borró ningún dato. Al restaurar, la organización y sus personas vuelven a estar activas.</p>
+          <ul className="mt-4 divide-y divide-line/60">
+            {dash.deleted.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <span>
+                  <Link href={`/admin/organizaciones/${o.id}`} className="font-semibold hover:underline">
+                    {o.name}
+                  </Link>
+                  <span className="block text-xs text-muted">
+                    {o.country} · {o.students} alumnos · eliminada el {new Date(o.deleted_at).toLocaleDateString("es-AR")}
+                  </span>
+                </span>
+                <RestoreOrg orgId={o.id} />
+              </li>
+            ))}
+          </ul>
+        </details>
       ) : null}
     </div>
   );

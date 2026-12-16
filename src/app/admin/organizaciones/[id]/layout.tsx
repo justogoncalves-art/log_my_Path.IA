@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { adminDashboard, getOrg } from "@/lib/admin-data";
 import { NavIcon } from "../../nav";
 import { Tabs } from "../../tabs";
+import { DeleteOrg, RestoreOrg } from "./delete-org";
 
 const KIND: Record<string, string> = { colegio: "Colegio", profesional: "Profesional", particular: "Particular" };
 
@@ -31,18 +32,29 @@ export default async function OrgLayout({ children, params }: { children: React.
               <h1 className="font-display text-3xl font-bold text-balance">{org.name}</h1>
               <p className="mt-1 text-muted">
                 {KIND[org.kind] ?? org.kind} · {names.of(org.country) ?? org.country}
-                {!org.active ? " · Inactiva" : ""}
+                {org.deleted_at ? " · Eliminada" : !org.active ? " · Inactiva" : ""}
               </p>
             </div>
           </div>
-          <Link
-            href={`/admin/organizaciones/nueva?org=${id}&paso=7`}
-            className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 font-display text-sm font-medium hover:border-celeste"
-          >
-            <NavIcon name="revisar" />
-            Revisar alta paso a paso
-          </Link>
+          <div className="flex flex-wrap items-start justify-end gap-2">
+            <Link
+              href={`/admin/organizaciones/nueva?org=${id}&paso=7`}
+              className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 font-display text-sm font-medium hover:border-celeste"
+            >
+              <NavIcon name="revisar" />
+              Revisar alta paso a paso
+            </Link>
+            {org.deleted_at ? null : <DeleteOrg orgId={id} name={org.name} students={(s?.students ?? 0) + (s?.staff ?? 0)} />}
+          </div>
         </div>
+        {org.deleted_at ? (
+          <div role="status" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm">
+            <span>
+              Eliminada el {new Date(org.deleted_at).toLocaleDateString("es-AR")}. Sus personas no pueden entrar.
+            </span>
+            <RestoreOrg orgId={id} />
+          </div>
+        ) : null}
 
         {s ? (
           <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
