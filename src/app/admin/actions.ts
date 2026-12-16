@@ -58,6 +58,7 @@ const SAFE_ERRORS = [
   "datos inválidos", "clase inexistente", "programa inexistente", "la persona no pertenece a la organización",
   "clase de otra organización", "persona de otra organización", "elegí entre 1 y 500 personas", "el alumno tiene que tener una sola clase", "un coordinador ve todas las clases",
   "mail inválido", "el mail ya lo usa otra persona", "tope inválido", "límite diario inválido", "carreras sin su universidad", "la plantilla tiene que incluir {{contrasena}}",
+  "el nombre no coincide", "organización no encontrada",
 ];
 
 async function rpc(fn: string, args: Record<string, unknown>) {
@@ -180,6 +181,19 @@ export async function setPersonModules(personId: string, orgId: string, modules:
   }
   const { error } = await rpc("admin_set_person_modules", { p_person: personId, p_org: orgId, p_modules: modules });
   return done(error, "Módulos actualizados");
+}
+
+// Eliminar organización = papelera: queda inactiva y oculta, sus personas pierden el acceso; se puede restaurar
+export async function deleteOrg(orgId: string, confirmName: string): Promise<ActionResult> {
+  if (!uuid.safeParse(orgId).success) return { ok: false, error: "Datos inválidos" };
+  const { error } = await rpc("admin_delete_org", { p_org: orgId, p_confirm: String(confirmName ?? "").slice(0, 200) });
+  return done(error, "Organización eliminada");
+}
+
+export async function restoreOrg(orgId: string): Promise<ActionResult> {
+  if (!uuid.safeParse(orgId).success) return { ok: false, error: "Datos inválidos" };
+  const { error } = await rpc("admin_restore_org", { p_org: orgId });
+  return done(error, "Organización restaurada");
 }
 
 export async function setMembershipActive(personId: string, orgId: string, active: boolean): Promise<ActionResult> {

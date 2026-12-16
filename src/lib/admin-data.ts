@@ -3,13 +3,14 @@ import { createClient } from "@/lib/supabase/server";
 
 // Lecturas del panel de admin. Pasan por RLS: solo el admin ve todo.
 
-export type OrgRow = { id: string; name: string; kind: string; country: string; active: boolean; reseller_id: string | null };
+export type OrgRow = { id: string; name: string; kind: string; country: string; active: boolean; reseller_id: string | null; deleted_at?: string | null };
 
 export async function listOrgs() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("organizations")
     .select("id, name, kind, country, active, reseller_id, resellers(name), memberships(count)")
+    .is("deleted_at", null)
     .order("name");
   return (data ?? []).map((o) => ({
     ...(o as unknown as OrgRow),
@@ -20,7 +21,7 @@ export async function listOrgs() {
 
 export async function getOrg(id: string) {
   const supabase = await createClient();
-  const { data } = await supabase.from("organizations").select("id, name, kind, country, active, reseller_id").eq("id", id).maybeSingle();
+  const { data } = await supabase.from("organizations").select("id, name, kind, country, active, reseller_id, deleted_at").eq("id", id).maybeSingle();
   return data as OrgRow | null;
 }
 
@@ -356,6 +357,8 @@ export type Dashboard = {
   totals: { orgs: number; students: number; staff: number; reports: number; active7: number; avg_pct: number };
   today: number;
   activity: { day: string; users: number }[];
+  // Organizaciones eliminadas (papelera), para poder restaurarlas
+  deleted: { id: string; name: string; country: string; deleted_at: string; students: number }[];
   alerts_1h: number;
   critical_1h: number;
 };
